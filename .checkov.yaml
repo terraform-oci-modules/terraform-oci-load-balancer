@@ -1,0 +1,5 @@
+skip-check:
+  # CKV_TF_1: Registry module refs should use commit hashes. Terraform Registry sources use
+  #   semantic version constraints (version = "~> x.y"), not commit hashes. Every example
+  #   here sources terraform-oci-modules/vcn/oci from the registry.
+  - CKV_TF_1

@@ -1,0 +1,37 @@
+module "wrapper" {
+  source = "../"
+
+  for_each = var.items
+
+  assigned_ipv6                  = try(each.value.assigned_ipv6, var.defaults.assigned_ipv6, null)
+  assigned_private_ipv4          = try(each.value.assigned_private_ipv4, var.defaults.assigned_private_ipv4, null)
+  backend_sets                   = try(each.value.backend_sets, var.defaults.backend_sets, {})
+  certificates                   = try(each.value.certificates, var.defaults.certificates, {})
+  compartment_id                 = try(each.value.compartment_id, var.defaults.compartment_id)
+  create                         = try(each.value.create, var.defaults.create, true)
+  defined_tags                   = try(each.value.defined_tags, var.defaults.defined_tags, {})
+  hostnames                      = try(each.value.hostnames, var.defaults.hostnames, {})
+  ip_mode                        = try(each.value.ip_mode, var.defaults.ip_mode, null)
+  ipv6subnet_cidr                = try(each.value.ipv6subnet_cidr, var.defaults.ipv6subnet_cidr, null)
+  is_delete_protection_enabled   = try(each.value.is_delete_protection_enabled, var.defaults.is_delete_protection_enabled, null)
+  is_preserve_source_destination = try(each.value.is_preserve_source_destination, var.defaults.is_preserve_source_destination, null)
+  is_private                     = try(each.value.is_private, var.defaults.is_private, false)
+  is_request_id_enabled          = try(each.value.is_request_id_enabled, var.defaults.is_request_id_enabled, null)
+  is_symmetric_hash_enabled      = try(each.value.is_symmetric_hash_enabled, var.defaults.is_symmetric_hash_enabled, null)
+  listeners                      = try(each.value.listeners, var.defaults.listeners, {})
+  load_balancer_type             = try(each.value.load_balancer_type, var.defaults.load_balancer_type, "application")
+  name                           = try(each.value.name, var.defaults.name)
+  network_security_group_ids     = try(each.value.network_security_group_ids, var.defaults.network_security_group_ids, [])
+  nlb_ip_version                 = try(each.value.nlb_ip_version, var.defaults.nlb_ip_version, null)
+  request_id_header              = try(each.value.request_id_header, var.defaults.request_id_header, null)
+  reserved_ips                   = try(each.value.reserved_ips, var.defaults.reserved_ips, [])
+  routing_policies               = try(each.value.routing_policies, var.defaults.routing_policies, {})
+  rule_sets                      = try(each.value.rule_sets, var.defaults.rule_sets, {})
+  shape_details                  = try(each.value.shape_details, var.defaults.shape_details, null)
+  ssl_cipher_suites              = try(each.value.ssl_cipher_suites, var.defaults.ssl_cipher_suites, {})
+  subnet_id                      = try(each.value.subnet_id, var.defaults.subnet_id, null)
+  subnet_ids                     = try(each.value.subnet_ids, var.defaults.subnet_ids, [])
+  subnet_ipv6cidr                = try(each.value.subnet_ipv6cidr, var.defaults.subnet_ipv6cidr, null)
+  tags                           = try(each.value.tags, var.defaults.tags, {})
+  timeouts                       = try(each.value.timeouts, var.defaults.timeouts, null)
+}

@@ -1,0 +1,65 @@
+# Testing
+
+The automated suite runs against a **mocked OCI provider**: no credentials, no
+real resources, no cost, safe to run anytime. Mocks check the module's logic
+(input mapping, key resolution, guards), not OCI's behaviour, so a real
+apply/destroy cycle is run by hand before a release (see below).
+
+Always run test files by name. Never run a bare `terraform test`.
+
+```bash
+terraform init
+terraform test -filter=tests/unit_mappings.tftest.hcl
+terraform test -filter=tests/simple.tftest.hcl
+terraform test -filter=tests/network.tftest.hcl
+terraform test -filter=tests/complete.tftest.hcl
+terraform test -filter=tests/tls-inline.tftest.hcl
+```
+
+## What is covered
+
+| File | Against | Checks |
+| --- | --- | --- |
+| `tests/unit_mappings.tftest.hcl` | the module root | both types: settings pass-through, the `flexible` shape and its 10 / 10 default, map key = OCI name, key resolution for backend sets, hostnames, rule sets, routing policies and certificates, backends flattened to `<set>/<backend>`, field renames (`interval_in_millis`, `backup` / `drain` / `offline`), rule set items, tags, timeouts on child resources, `create = false`; a reject case for every `validation` rule and every precondition (wrong-type inputs, per-type protocols and policies, unknown keys) |
+| `tests/simple.tftest.hcl` | `examples/simple` | one listener, one backend set, one backend |
+| `tests/network.tftest.hcl` | `examples/network` | a TCP network load balancer with two backends |
+| `tests/complete.tftest.hcl` | `examples/complete` | listeners, backend sets, hostnames, rule sets and routing policy all created |
+| `tests/tls-inline.tftest.hcl` | `examples/tls-inline` | a certificate bundle uploaded and referenced by key (the `tls` provider runs for real, locally) |
+
+The example tests set `mock_resource` defaults for `oci_core_subnet` and
+`oci_core_public_ip` IDs, so the module's OCID validations accept them.
+
+## Running a real apply by hand
+
+Only with an explicit go-ahead. A load balancer is deleted immediately on
+destroy (no scheduled deletion), but it bills while it exists.
+
+```bash
+cd examples/simple            # or examples/network
+export TF_VAR_compartment_id="ocid1.compartment.oc1..aaaa"
+terraform init
+terraform apply
+
+# Idempotency: a second plan right after apply must show no changes.
+terraform plan -detailed-exitcode   # exit 0 = no changes, 2 = drift (a bug)
+
+# Review what will be deleted before deleting it.
+terraform plan -destroy
+terraform destroy
+```
+
+Watch for during a live run:
+
+- **Drift on the second plan.** Several arguments are Optional + Computed in the
+  provider (`hostname_names`, `rule_set_names`, `drain`, `weight`, ...). Exit
+  code 2 on the idempotency plan means the module sends a value OCI rewrites.
+- **409 Conflict.** Children of one load balancer are created in parallel. If
+  OCI rejects one with a conflict, note which resources clashed: the module
+  would then need explicit ordering between them.
+
+## Notes
+
+- The backend IPs in the examples do not need to exist. OCI creates the
+  backends and reports them unhealthy.
+- `examples/complete` needs a real certificate from the OCI Certificates
+  service (`TF_VAR_certificate_id`) and is not part of the live cycle.
