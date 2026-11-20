@@ -57,6 +57,13 @@ Watch for during a live run:
   OCI rejects one with a conflict, note which resources clashed: the module
   would then need explicit ordering between them.
 
+## Last live run
+
+2026-11-20, provider `oracle/oci` 9.14.0, us-ashburn-1: `examples/simple` (9
+resources) and `examples/network` (10 resources) applied cleanly, the
+idempotency plan exited 0 for both, and both destroyed cleanly with nothing
+left in the compartment. No 409 conflicts between parallel child creates.
+
 ## Notes
 
 - The backend IPs in the examples do not need to exist. OCI creates the

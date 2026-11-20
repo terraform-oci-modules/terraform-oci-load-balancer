@@ -305,6 +305,10 @@ Provider-supported, deliberately left out of v0.1.0.
 - **Logging wiring** (`oci_logging_log` for access / error logs) as an opt-in.
 - **Network Load Balancer `..._backend_sets_unified`**: see the note above on why
   it is skipped.
+- **Dynamic backend weights** (`health_checker.default_weight`,
+  `health_checker.is_dynamic_backend_weight_enabled` on the load balancer backend
+  set): added in provider 9.14.0 (2026-11-17). Exposing them raises the provider
+  floor from 7.7.0 to 9.14.0, so they are planned for 0.2.0.
 
 ## Design decisions (confirmed 2026-11-11)
 
@@ -340,8 +344,8 @@ Provider-supported, deliberately left out of v0.1.0.
 
 ## Sources checked
 
-Facts above come from: provider schema dumps of `oracle/oci` 9.12.1, 7.7.0 and
-7.6.0 (argument names, requiredness, block cardinality, the provider floor), the
+Facts above come from: provider schema dumps of `oracle/oci` 9.14.0, 9.12.1, 7.7.0
+and 7.6.0 (argument names, requiredness, block cardinality, the provider floor), the
 OCI Go SDK (enum values and field documentation: rule actions, rule condition
 attributes, path match operators, routing action `FORWARD_TO_BACKENDSET`, NLB
 protocols / policies / health check protocols / IP versions, TLS protocols,
