@@ -293,6 +293,11 @@ different service and a different module in the roadmap.
 - **Certificate issuance and rotation**: OCI Certificates service, a future
   `terraform-oci-certificates` module.
 
+The provider also ships two duplicate resource names, `oci_load_balancer` (same
+schema as `oci_load_balancer_load_balancer`) and `oci_load_balancer_backendset`
+(same as `oci_load_balancer_backend_set`). The module uses the canonical names
+only.
+
 ## Not yet implemented
 
 Provider-supported, deliberately left out of v0.1.0.

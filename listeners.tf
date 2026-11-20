@@ -74,7 +74,7 @@ resource "oci_load_balancer_listener" "this" {
       error_message = "listeners[\"${each.key}\"].routing_policy_key is not a key in var.routing_policies."
     }
     precondition {
-      condition     = try(each.value.ssl_configuration.certificate_key, null) == null || contains(local.certificate_keys, try(each.value.ssl_configuration.certificate_key, ""))
+      condition     = try(each.value.ssl_configuration.certificate_key, null) == null || contains(local.certificate_keys, coalesce(try(each.value.ssl_configuration.certificate_key, null), "-"))
       error_message = "listeners[\"${each.key}\"].ssl_configuration.certificate_key is not a key in var.certificates."
     }
   }

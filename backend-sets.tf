@@ -79,7 +79,7 @@ resource "oci_load_balancer_backend_set" "this" {
       error_message = "backend_sets[\"${each.key}\"].health_checker.protocol must be HTTP or TCP for an application load balancer."
     }
     precondition {
-      condition     = try(each.value.ssl_configuration.certificate_key, null) == null || contains(local.certificate_keys, try(each.value.ssl_configuration.certificate_key, ""))
+      condition     = try(each.value.ssl_configuration.certificate_key, null) == null || contains(local.certificate_keys, coalesce(try(each.value.ssl_configuration.certificate_key, null), "-"))
       error_message = "backend_sets[\"${each.key}\"].ssl_configuration.certificate_key is not a key in var.certificates."
     }
   }

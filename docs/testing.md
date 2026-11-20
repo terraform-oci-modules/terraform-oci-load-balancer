@@ -64,6 +64,12 @@ resources) and `examples/network` (10 resources) applied cleanly, the
 idempotency plan exited 0 for both, and both destroyed cleanly with nothing
 left in the compartment. No 409 conflicts between parallel child creates.
 
+The mock suite also passes at the floor, Terraform 1.7.5 with `oracle/oci`
+7.7.0. Run it there before a release: Terraform 1.7 does not short-circuit `||`
+and `&&`, so an expression like `x == null || contains(list, x)` fails on 1.7
+while passing on current versions, and CI only runs `terraform validate` at the
+minimum version, which does not evaluate it.
+
 ## Notes
 
 - The backend IPs in the examples do not need to exist. OCI creates the

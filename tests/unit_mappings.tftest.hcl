@@ -1160,14 +1160,14 @@ run "rule_set_items_map" {
   assert {
     condition = anytrue([
       for i in oci_load_balancer_rule_set.this["edge"].items :
-      i.action == "REDIRECT" && i.response_code == 301 && i.redirect_uri[0].path == "/new" && i.conditions[0].operator == "PREFIX_MATCH"
+      i.action == "REDIRECT" && i.response_code == 301 && try(i.redirect_uri[0].path, null) == "/new" && try(i.conditions[0].operator, null) == "PREFIX_MATCH"
     ])
     error_message = "A REDIRECT item must carry its response code, redirect_uri and conditions."
   }
   assert {
     condition = anytrue([
       for i in oci_load_balancer_rule_set.this["edge"].items :
-      i.action == "IP_BASED_MAX_CONNECTIONS" && i.ip_max_connections[0].max_connections == 500
+      i.action == "IP_BASED_MAX_CONNECTIONS" && try(i.ip_max_connections[0].max_connections, null) == 500
     ])
     error_message = "ip_max_connections must map."
   }
