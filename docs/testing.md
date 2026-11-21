@@ -74,6 +74,12 @@ After the fix the listener created, the idempotency plan exited 0, and the
 destroy was clean. Every other provider-side `Default:` of the resources this
 module uses was checked against the 9.14.0 source: none causes a problem.
 
+Re-run after the examples gained a public security list (13 resources): clean
+apply, idempotency exit 0, and a TLS handshake on 443 served the self-signed
+certificate over TLS 1.2 with no client certificate requested; a TLS 1.3
+attempt was refused, as `protocols = ["TLSv1.2"]` asks. HTTP returned 502
+(the backend IP has nothing behind it). Destroy clean, compartment empty.
+
 The mock suite also passes at the floor, Terraform 1.7.5 with `oracle/oci`
 7.7.0. Run it there before a release: Terraform 1.7 does not short-circuit `||`
 and `&&`, so an expression like `x == null || contains(list, x)` fails on 1.7
