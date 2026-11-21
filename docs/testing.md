@@ -64,6 +64,16 @@ resources) and `examples/network` (10 resources) applied cleanly, the
 idempotency plan exited 0 for both, and both destroyed cleanly with nothing
 left in the compartment. No 409 conflicts between parallel child creates.
 
+Same day, `examples/tls-inline` (12 resources): the first apply failed on the
+HTTPS listener with `400-InvalidParameter ... Certificate bundle "self-signed"
+has empty CA certificate. CA certificate is required for client validation`.
+The provider defaults `verify_peer_certificate` to `true` in its source (not
+visible in the schema dump, so mocks cannot see it). The module now sends
+`false` unless the caller sets it or passes `trusted_certificate_authority_ids`.
+After the fix the listener created, the idempotency plan exited 0, and the
+destroy was clean. Every other provider-side `Default:` of the resources this
+module uses was checked against the 9.14.0 source: none causes a problem.
+
 The mock suite also passes at the floor, Terraform 1.7.5 with `oracle/oci`
 7.7.0. Run it there before a release: Terraform 1.7 does not short-circuit `||`
 and `&&`, so an expression like `x == null || contains(list, x)` fails on 1.7

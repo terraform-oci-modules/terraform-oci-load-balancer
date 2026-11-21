@@ -260,7 +260,9 @@ variable "backend_sets" {
                          port, weight, backup, drain, offline.
                          max_connections : LB only.
       LB only: backend_max_connections, ssl_configuration (TLS to the
-               backends), lb_cookie_session_persistence_configuration or
+               backends; verify_peer_certificate defaults to true only
+               when trusted_certificate_authority_ids is set),
+               lb_cookie_session_persistence_configuration or
                session_persistence_configuration (not both).
       NLB only: ip_version, is_preserve_source, is_fail_open,
                 is_instant_failover_enabled,
@@ -441,6 +443,9 @@ variable "listeners" {
                                    has_session_resumption, mutual TLS via
                                    verify_peer_certificate / verify_depth /
                                    trusted_certificate_authority_ids.
+                                   verify_peer_certificate defaults to true
+                                   only when trusted CAs are given (the
+                                   provider's own default is always true).
         connection_configuration : idle_timeout_in_seconds,
                                    backend_tcp_proxy_protocol_version (1 or 2),
                                    backend_tcp_proxy_protocol_options.

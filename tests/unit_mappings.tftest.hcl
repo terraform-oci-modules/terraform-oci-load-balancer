@@ -148,7 +148,6 @@ run "backend_set_details_map" {
         }
         ssl_configuration = {
           trusted_certificate_authority_ids = ["ocid1.cabundle.oc1.iad.aaaaaaaaunitca"]
-          verify_peer_certificate           = true
           verify_depth                      = 3
         }
         backends = {
@@ -177,6 +176,10 @@ run "backend_set_details_map" {
   assert {
     condition     = oci_load_balancer_backend_set.this["web"].ssl_configuration[0].verify_depth == 3
     error_message = "Backend ssl_configuration must map."
+  }
+  assert {
+    condition     = oci_load_balancer_backend_set.this["web"].ssl_configuration[0].verify_peer_certificate == true
+    error_message = "Trusted CAs without verify_peer_certificate must turn verification on."
   }
   assert {
     condition     = oci_load_balancer_backend.this["web/a"].weight == 3 && oci_load_balancer_backend.this["web/a"].drain == true && oci_load_balancer_backend.this["web/a"].max_connections == 50
@@ -283,6 +286,10 @@ run "listener_routing_and_tls_resolve_keys" {
   assert {
     condition     = oci_load_balancer_listener.this["https"].ssl_configuration[0].certificate_name == "bundle"
     error_message = "certificate_key must resolve to the certificate bundle name."
+  }
+  assert {
+    condition     = oci_load_balancer_listener.this["https"].ssl_configuration[0].verify_peer_certificate == false
+    error_message = "A listener without trusted CAs must not turn on mutual TLS (the provider default is true)."
   }
   assert {
     condition     = oci_load_balancer_listener.this["https"].connection_configuration[0].idle_timeout_in_seconds == "120"

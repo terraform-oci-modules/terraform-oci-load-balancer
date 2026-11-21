@@ -36,7 +36,10 @@ resource "oci_load_balancer_listener" "this" {
       has_session_resumption            = ssl_configuration.value.has_session_resumption
       trusted_certificate_authority_ids = ssl_configuration.value.trusted_certificate_authority_ids
       verify_depth                      = ssl_configuration.value.verify_depth
-      verify_peer_certificate           = ssl_configuration.value.verify_peer_certificate
+      # The provider defaults this to true (mutual TLS on a listener, backend
+      # certificate checks on a backend set), which OCI rejects without a CA.
+      # Verify only when asked: explicitly, or by passing trusted CAs.
+      verify_peer_certificate = coalesce(ssl_configuration.value.verify_peer_certificate, length(coalesce(ssl_configuration.value.trusted_certificate_authority_ids, [])) > 0)
     }
   }
 
