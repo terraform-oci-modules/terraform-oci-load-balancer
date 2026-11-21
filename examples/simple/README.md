@@ -2,7 +2,8 @@
 
 Configuration in this directory creates a VCN with one public subnet and a
 public flexible load balancer (10 Mbps) in it, with one HTTP listener on port 80
-forwarding to one backend set with one backend.
+forwarding to one backend set with one backend. A dedicated security list on
+the public subnet opens port 80 to the internet.
 
 The backend IP does not need to exist. OCI creates the backend and its health
 check reports it as critical until something answers on that address.

@@ -30,6 +30,18 @@ module "vcn" {
 
   public_subnets = [local.public_cidr]
 
+  # The VCN module locks the default security list down, so open the listener
+  # port on a dedicated public security list.
+  public_dedicated_security_list = true
+  public_inbound_security_rules = [
+    {
+      protocol    = "6" # TCP
+      source      = "0.0.0.0/0"
+      description = "Load balancer listener on 80"
+      tcp_options = { min = 80, max = 80 }
+    },
+  ]
+
   tags = local.tags
 }
 

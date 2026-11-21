@@ -35,6 +35,24 @@ module "vcn" {
   enable_nat_gateway = true
   single_nat_gateway = true
 
+  # The VCN module locks the default security list down, so open the listener
+  # ports on a dedicated public security list.
+  public_dedicated_security_list = true
+  public_inbound_security_rules = [
+    {
+      protocol    = "6" # TCP
+      source      = "0.0.0.0/0"
+      description = "Load balancer listener on 80"
+      tcp_options = { min = 80, max = 80 }
+    },
+    {
+      protocol    = "6" # TCP
+      source      = "0.0.0.0/0"
+      description = "Load balancer listener on 443"
+      tcp_options = { min = 443, max = 443 }
+    },
+  ]
+
   tags = local.tags
 }
 

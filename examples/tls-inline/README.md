@@ -1,7 +1,8 @@
 # Load balancer with an inline certificate bundle
 
 Configuration in this directory creates a VCN with one public subnet and a
-public flexible load balancer with an HTTPS listener on 443. TLS uses a
+public flexible load balancer with an HTTPS listener on 443 (opened to the
+internet by a dedicated security list on the public subnet). TLS uses a
 certificate bundle uploaded to the load balancer itself (`certificates` plus
 `ssl_configuration.certificate_key`), here a self-signed certificate generated
 by the `hashicorp/tls` provider.

@@ -1,8 +1,9 @@
 # Complete load balancer
 
-Configuration in this directory creates a VCN (public and private subnets), a
-reserved public IP, and a public flexible load balancer that uses most of what
-the module offers:
+Configuration in this directory creates a VCN (public and private subnets, with
+ports 80 and 443 opened on a dedicated public security list), a reserved public
+IP, and a public flexible load balancer that uses most of what the module
+offers:
 
 - **HTTP (80)** redirects every request to HTTPS with a rule set.
 - **HTTPS (443, HTTP2)** terminates TLS with a certificate from the OCI

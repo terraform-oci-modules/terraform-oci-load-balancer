@@ -2,7 +2,8 @@
 
 Configuration in this directory creates a VCN with one public subnet and a
 public network load balancer in it (`load_balancer_type = "network"`): one TCP
-listener on port 443, passed through to two backends with a five-tuple hash.
+listener on port 443, passed through to two backends with a five-tuple hash. A
+dedicated security list on the public subnet opens port 443 to the internet.
 
 Backends here are IP addresses that do not need to exist (their health check
 reports them as critical). A backend can also be a compute instance by OCID:
