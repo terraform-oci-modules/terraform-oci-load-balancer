@@ -215,7 +215,9 @@ resource. See [docs/feature_parity.md](docs/feature_parity.md).
 ## Testing
 
 The suite runs against a mocked OCI provider (`terraform test`): no
-credentials, no real resources, no cost. See [docs/testing.md](docs/testing.md).
+credentials, no real resources, no cost. CI runs it on the lowest supported
+Terraform, the latest Terraform and the latest OpenTofu. See
+[docs/testing.md](docs/testing.md).
 
 ## AWS to OCI feature parity
 
