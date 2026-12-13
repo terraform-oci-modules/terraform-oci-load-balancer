@@ -314,6 +314,11 @@ Provider-supported, deliberately left out of v0.1.0.
   `health_checker.is_dynamic_backend_weight_enabled` on the load balancer backend
   set): added in provider 9.14.0 (2026-11-17). Exposing them raises the provider
   floor from 7.7.0 to 9.14.0, so they are planned for 0.2.0.
+- **ICMP ping response** (`oci_load_balancer_load_balancer_icmp_config`, and the
+  read-only `icmp_config` / `reserved_ip_addresses` attributes on the load
+  balancer): added in provider 9.16.0 (2026-12-09), lets the load balancer answer
+  ping based on backend set health. Planned for 0.2.0 with the dynamic weights,
+  raising the floor to 9.16.0.
 
 ## Design decisions (confirmed 2026-11-11)
 
@@ -349,8 +354,8 @@ Provider-supported, deliberately left out of v0.1.0.
 
 ## Sources checked
 
-Facts above come from: provider schema dumps of `oracle/oci` 9.14.0, 9.12.1, 7.7.0
-and 7.6.0 (argument names, requiredness, block cardinality, the provider floor), the
+Facts above come from: provider schema dumps of `oracle/oci` 9.16.0, 9.14.0, 9.12.1,
+7.7.0 and 7.6.0 (argument names, requiredness, block cardinality, the provider floor), the
 OCI Go SDK (enum values and field documentation: rule actions, rule condition
 attributes, path match operators, routing action `FORWARD_TO_BACKENDSET`, NLB
 protocols / policies / health check protocols / IP versions, TLS protocols,
@@ -359,4 +364,4 @@ flexible shape's 10-8000 Mbps range, the single `certificate_ids` entry), Oracle
 routing policy language reference (`eq`, `sw`, `ew` and `(i '...')`), and
 read-only CLI calls against the live service (`oci lb policy list`,
 `oci lb protocol list`, shape list). AWS side is read from
-`terraform-aws-modules/alb` v10.5.1, unchanged as of 2026-11-11.
+`terraform-aws-modules/alb` v10.5.1, unchanged as of 2026-12-12.
