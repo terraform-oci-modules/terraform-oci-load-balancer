@@ -65,6 +65,13 @@ resource "oci_load_balancer_listener" "this" {
       error_message = "listeners[\"${each.key}\"].backend_set_key \"${each.value.backend_set_key}\" is not a key in var.backend_sets."
     }
     precondition {
+      # OCI: "Backend set ... with secure cookie flag enabled is associated with
+      # a non HTTPS or a non gRPC listener". Every operand is null-safe because
+      # Terraform 1.7 does not short-circuit ||.
+      condition     = each.value.ssl_configuration != null || each.value.protocol == "GRPC" || !coalesce(try(var.backend_sets[each.value.backend_set_key].lb_cookie_session_persistence_configuration.is_secure, null), false)
+      error_message = "listeners[\"${each.key}\"] has no ssl_configuration, but its backend set \"${each.value.backend_set_key}\" sets lb_cookie_session_persistence_configuration.is_secure = true. OCI only allows a secure cookie behind an HTTPS or gRPC listener."
+    }
+    precondition {
       condition     = alltrue([for k in each.value.hostname_keys : contains(keys(var.hostnames), k)])
       error_message = "listeners[\"${each.key}\"].hostname_keys must all be keys in var.hostnames."
     }

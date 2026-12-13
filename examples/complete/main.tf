@@ -131,7 +131,7 @@ module "lb" {
   }
 
   rule_sets = {
-    https-redirect = {
+    https_redirect = {
       items = [
         {
           action        = "REDIRECT"
@@ -141,7 +141,7 @@ module "lb" {
         },
       ]
     }
-    security-headers = {
+    security_headers = {
       items = [
         { action = "ADD_HTTP_RESPONSE_HEADER", header = "Strict-Transport-Security", value = "max-age=31536000" },
         { action = "ADD_HTTP_RESPONSE_HEADER", header = "X-Content-Type-Options", value = "nosniff" },
@@ -161,17 +161,19 @@ module "lb" {
 
   listeners = {
     http = {
-      port            = 80
-      protocol        = "HTTP"
-      backend_set_key = "web"
-      rule_set_keys   = ["https-redirect"]
+      port     = 80
+      protocol = "HTTP"
+      # Every request is redirected. The default backend set still must not be
+      # "web": OCI rejects a secure stickiness cookie on a plain HTTP listener.
+      backend_set_key = "api"
+      rule_set_keys   = ["https_redirect"]
     }
     https = {
       port               = 443
       protocol           = "HTTP2"
       backend_set_key    = "web"
       hostname_keys      = ["www", "api"]
-      rule_set_keys      = ["security-headers"]
+      rule_set_keys      = ["security_headers"]
       routing_policy_key = "paths"
       ssl_configuration = {
         certificate_ids   = [var.certificate_id]
