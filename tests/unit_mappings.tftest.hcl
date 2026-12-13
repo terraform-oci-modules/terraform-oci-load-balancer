@@ -144,7 +144,9 @@ run "backend_set_details_map" {
         backend_max_connections = 300
         lb_cookie_session_persistence_configuration = {
           cookie_name = "X-Oracle-BMC-LBS-Route"
-          is_secure   = true
+          # Not secure: the default listener here is plain HTTP, and OCI
+          # rejects a secure cookie behind it.
+          is_secure = false
         }
         ssl_configuration = {
           trusted_certificate_authority_ids = ["ocid1.cabundle.oc1.iad.aaaaaaaaunitca"]
@@ -830,6 +832,23 @@ run "rejects_bad_rule_set_key" {
   expect_failures = [var.rule_sets]
 }
 
+run "rejects_dash_in_rule_set_key" {
+  # Live-verified 2026-12-13: OCI requires ^[a-zA-Z_][a-zA-Z_0-9]*$ for rule set names.
+  command = plan
+  variables {
+    rule_sets = { https-redirect = { items = [{ action = "ALLOW" }] } }
+  }
+  expect_failures = [var.rule_sets]
+}
+
+run "rejects_rule_set_key_starting_with_a_digit" {
+  command = plan
+  variables {
+    rule_sets = { "1edge" = { items = [{ action = "ALLOW" }] } }
+  }
+  expect_failures = [var.rule_sets]
+}
+
 run "rejects_empty_rule_set" {
   command = plan
   variables {
@@ -876,6 +895,71 @@ run "rejects_bad_routing_policy_key" {
     routing_policies = { "my paths" = { rules = [{ name = "r", condition = "x", backend_set_key = "web" }] } }
   }
   expect_failures = [var.routing_policies]
+}
+
+run "rejects_dash_in_routing_policy_key" {
+  command = plan
+  variables {
+    routing_policies = { api-paths = { rules = [{ name = "r", condition = "x", backend_set_key = "web" }] } }
+  }
+  expect_failures = [var.routing_policies]
+}
+
+run "rejects_dash_in_routing_rule_name" {
+  command = plan
+  variables {
+    routing_policies = { paths = { rules = [{ name = "api-rule", condition = "x", backend_set_key = "web" }] } }
+  }
+  expect_failures = [var.routing_policies]
+}
+
+run "allows_dash_in_listener_and_hostname_keys" {
+  # Live-verified 2026-12-13: OCI accepts dashes in listener and hostname names.
+  command = plan
+  variables {
+    hostnames = { app-host = "app.example.com" }
+    listeners = { http-alt = { port = 8080, protocol = "HTTP", backend_set_key = "web", hostname_keys = ["app-host"] } }
+  }
+  assert {
+    condition     = oci_load_balancer_listener.this["http-alt"].hostname_names == tolist(["app-host"])
+    error_message = "Dashes must stay allowed in listener and hostname names."
+  }
+}
+
+run "rejects_secure_cookie_behind_plain_http_listener" {
+  # Live-verified 2026-12-13: OCI 400 "Backend set web with secure cookie flag
+  # enabled is associated with a non HTTPS or a non gRPC listener".
+  command = plan
+  variables {
+    backend_sets = {
+      web = {
+        policy                                      = "ROUND_ROBIN"
+        health_checker                              = { protocol = "HTTP", port = 80, url_path = "/health" }
+        lb_cookie_session_persistence_configuration = { is_secure = true }
+      }
+    }
+  }
+  expect_failures = [oci_load_balancer_listener.this]
+}
+
+run "allows_secure_cookie_behind_https_listener" {
+  command = plan
+  variables {
+    backend_sets = {
+      web = {
+        policy                                      = "ROUND_ROBIN"
+        health_checker                              = { protocol = "HTTP", port = 80, url_path = "/health" }
+        lb_cookie_session_persistence_configuration = { is_secure = true }
+      }
+    }
+    listeners = {
+      https = { port = 443, protocol = "HTTP", backend_set_key = "web", ssl_configuration = { certificate_ids = ["ocid1.certificate.oc1.iad.aaaa"] } }
+    }
+  }
+  assert {
+    condition     = length(oci_load_balancer_listener.this) == 1
+    error_message = "A secure cookie behind an HTTPS listener must be allowed."
+  }
 }
 
 run "rejects_unknown_condition_language_version" {

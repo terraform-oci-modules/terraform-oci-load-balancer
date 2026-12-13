@@ -80,6 +80,29 @@ certificate over TLS 1.2 with no client certificate requested; a TLS 1.3
 attempt was refused, as `protocols = ["TLSv1.2"]` asks. HTTP returned 502
 (the backend IP has nothing behind it). Destroy clean, compartment empty.
 
+2026-12-13, `examples/complete` (26 resources), run from a scratch copy whose
+only change was an inline self-signed bundle instead of `certificate_ids` (no
+Certificates service certificate was available). Two bugs found:
+
+- OCI requires rule set, routing policy and routing rule names to match
+  `^[a-zA-Z_][a-zA-Z_0-9]*$` (`400-InvalidParameter, name must match ...`).
+  The SDK documents no pattern. The module allowed dashes, and the example used
+  `https-redirect`. Probes on the same load balancer showed dashes are accepted
+  in hostname and listener names (backend set and certificate names allow them
+  per the SDK). The module now validates both rules at plan time.
+- OCI rejects a backend set with a secure stickiness cookie behind a plain HTTP
+  listener (`Backend set web with secure cookie flag enabled is associated with
+  a non HTTPS or a non gRPC listener`). The example's port 80 redirect listener
+  pointed at `web`. The module now checks this at plan time; the example uses
+  `api` there.
+
+After the fixes everything created, the idempotency plan exited 0, and the
+listeners behaved as configured: 301 from port 80 keeping path and query,
+HTTP/2 on 443, `Strict-Transport-Security` and `X-Content-Type-Options` added,
+`Server` removed, `X-Request-Id` present, reserved public IP in use. Destroy
+clean (28 resources with the probes), compartment empty including reserved IPs.
+The `certificate_ids` path itself has not run live.
+
 The mock suite also passes at the floor, Terraform 1.7.5 with `oracle/oci`
 7.7.0. Run it there before a release: Terraform 1.7 does not short-circuit `||`
 and `&&`, so an expression like `x == null || contains(list, x)` fails on 1.7
