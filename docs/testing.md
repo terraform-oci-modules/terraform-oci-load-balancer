@@ -7,6 +7,11 @@ apply/destroy cycle is run by hand before a release (see below).
 
 Always run test files by name. Never run a bare `terraform test`.
 
+CI (`.github/workflows/test.yml`) runs every test file that declares a
+`mock_provider` on each pull request and push to `main`, three times: with the
+lowest Terraform version `versions.tf` allows, the latest Terraform, and the
+latest OpenTofu.
+
 ```bash
 terraform init
 terraform test -filter=tests/unit_mappings.tftest.hcl
