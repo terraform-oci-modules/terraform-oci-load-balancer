@@ -13,6 +13,8 @@ sets, and a load balancer has IP addresses but no DNS name. See
 [docs/feature_parity.md](docs/feature_parity.md) for the full mapping and
 design rationale.
 
+Available on the [Terraform Registry](https://registry.terraform.io/modules/terraform-oci-modules/load-balancer/oci) and the [OpenTofu Registry](https://search.opentofu.org/module/terraform-oci-modules/load-balancer/oci). The same `source` works with `terraform init` and `tofu init`.
+
 ## Usage
 
 ### Load Balancer (layer 7)
