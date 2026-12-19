@@ -5,14 +5,6 @@ Balancer** on Oracle Cloud Infrastructure (OCI), with its listeners, backend
 sets, backends, and (for the Load Balancer) hostnames, rule sets, routing
 policies, certificate bundles and cipher suites.
 
-Designed to be familiar to users of the [terraform-aws-modules/alb/aws](https://github.com/terraform-aws-modules/terraform-aws-alb)
-module, mapped to the primitives OCI actually has. OCI has two separate
-services where AWS has one, a backend set belongs to one load balancer, a
-backend is an IP and port, routing is split across routing policies and rule
-sets, and a load balancer has IP addresses but no DNS name. See
-[docs/feature_parity.md](docs/feature_parity.md) for the full mapping and
-design rationale.
-
 Available on the [Terraform Registry](https://registry.terraform.io/modules/terraform-oci-modules/load-balancer/oci) and the [OpenTofu Registry](https://search.opentofu.org/module/terraform-oci-modules/load-balancer/oci). The same `source` works with `terraform init` and `tofu init`.
 
 ## Usage
@@ -224,14 +216,20 @@ resource. See [docs/feature_parity.md](docs/feature_parity.md).
 The suite runs against a mocked OCI provider (`terraform test`): no
 credentials, no real resources, no cost. See [docs/testing.md](docs/testing.md).
 
-## AWS to OCI feature parity
+## Coming from AWS
+
+Designed to be familiar to users of the [terraform-aws-modules/alb/aws](https://github.com/terraform-aws-modules/terraform-aws-alb)
+module, mapped to the primitives OCI actually has. OCI has two separate
+services where AWS has one, a backend set belongs to one load balancer, a
+backend is an IP and port, routing is split across routing policies and rule
+sets, and a load balancer has IP addresses but no DNS name.
 
 See [docs/feature_parity.md](docs/feature_parity.md) for the full comparison
 against `terraform-aws-modules/alb/aws`.
 
 ## Related Projects
 
-### Official Oracle module
+### Other OCI modules
 
 Oracle maintains official load balancer building blocks under
 [oracle-terraform-modules](https://github.com/oracle-terraform-modules).
