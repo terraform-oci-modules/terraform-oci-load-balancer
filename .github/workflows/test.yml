@@ -77,6 +77,15 @@ jobs:
             filters="$filters -filter=$f"
           done
           "$TOOL" version
-          "$TOOL" init -backend=false -input=false
+          # Retry: a just-released module can be listed on the registry minutes
+          # before it can be downloaded.
+          for attempt in 1 2 3 4 5 6; do
+            "$TOOL" init -backend=false -input=false && break
+            if [ "$attempt" = 6 ]; then
+              exit 1
+            fi
+            echo "init failed (attempt $attempt), retrying in 120s" >&2
+            sleep 120
+          done
           # shellcheck disable=SC2086
           "$TOOL" test $filters
