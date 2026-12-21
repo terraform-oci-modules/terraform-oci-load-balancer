@@ -43,7 +43,7 @@ run "complete_example" {
     error_message = "The example must create the www and api virtual hosts under domain_name."
   }
   assert {
-    condition     = toset(keys(output.rule_sets)) == toset(["https-redirect", "security-headers"])
+    condition     = toset(keys(output.rule_sets)) == toset(["https_redirect", "security_headers"])
     error_message = "The example must create both rule sets."
   }
   assert {

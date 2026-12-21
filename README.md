@@ -5,13 +5,7 @@ Balancer** on Oracle Cloud Infrastructure (OCI), with its listeners, backend
 sets, backends, and (for the Load Balancer) hostnames, rule sets, routing
 policies, certificate bundles and cipher suites.
 
-Designed to be familiar to users of the [terraform-aws-modules/alb/aws](https://github.com/terraform-aws-modules/terraform-aws-alb)
-module, mapped to the primitives OCI actually has. OCI has two separate
-services where AWS has one, a backend set belongs to one load balancer, a
-backend is an IP and port, routing is split across routing policies and rule
-sets, and a load balancer has IP addresses but no DNS name. See
-[docs/feature_parity.md](docs/feature_parity.md) for the full mapping and
-design rationale.
+Available on the [Terraform Registry](https://registry.terraform.io/modules/terraform-oci-modules/load-balancer/oci) and the [OpenTofu Registry](https://search.opentofu.org/module/terraform-oci-modules/load-balancer/oci). The same `source` works with `terraform init` and `tofu init`.
 
 ## Usage
 
@@ -113,6 +107,11 @@ between them use keys: `backend_set_key`, `hostname_keys`, `rule_set_keys`,
 `routing_policies[*].rules[*].backend_set_key`. A key that does not exist fails
 the plan.
 
+OCI's name rules differ by object. Rule set names, routing policy names and
+routing rule names allow only letters, digits and underscores (no dashes), not
+starting with a digit; the other keys also allow dashes. The module checks
+both at plan time.
+
 Two exceptions, because OCI owns the name: a backend's key is a Terraform key
 only (OCI names a backend after its address and port), and
 `ssl_configuration.cipher_suite_name` takes the OCI name, since it can be a
@@ -136,7 +135,7 @@ AWS listener rules are one object; on OCI they are three:
 hostnames = { api = "api.example.com" }
 
 rule_sets = {
-  https-redirect = {
+  https_redirect = {
     items = [{
       action        = "REDIRECT"
       response_code = 301
@@ -219,14 +218,20 @@ credentials, no real resources, no cost. CI runs it on the lowest supported
 Terraform, the latest Terraform and the latest OpenTofu. See
 [docs/testing.md](docs/testing.md).
 
-## AWS to OCI feature parity
+## Coming from AWS
+
+Designed to be familiar to users of the [terraform-aws-modules/alb/aws](https://github.com/terraform-aws-modules/terraform-aws-alb)
+module, mapped to the primitives OCI actually has. OCI has two separate
+services where AWS has one, a backend set belongs to one load balancer, a
+backend is an IP and port, routing is split across routing policies and rule
+sets, and a load balancer has IP addresses but no DNS name.
 
 See [docs/feature_parity.md](docs/feature_parity.md) for the full comparison
 against `terraform-aws-modules/alb/aws`.
 
 ## Related Projects
 
-### Official Oracle module
+### Other OCI modules
 
 Oracle maintains official load balancer building blocks under
 [oracle-terraform-modules](https://github.com/oracle-terraform-modules).
@@ -305,8 +310,8 @@ No modules.
 | <a name="input_nlb_ip_version"></a> [nlb\_ip\_version](#input\_nlb\_ip\_version) | `network` only. IP version of the network load balancer: IPV4, IPV4\_AND\_IPV6 or IPV6 | `string` | `null` | no |
 | <a name="input_request_id_header"></a> [request\_id\_header](#input\_request\_id\_header) | `application` only. Name of the request ID header. Must start with `X-` | `string` | `null` | no |
 | <a name="input_reserved_ips"></a> [reserved\_ips](#input\_reserved\_ips) | OCIDs of reserved public IPs to assign to a public load balancer, instead of an ephemeral IP | `list(string)` | `[]` | no |
-| <a name="input_routing_policies"></a> [routing\_policies](#input\_routing\_policies) | `application` only. Map of routing policies, keyed by name. Attach to a<br/>listener with `listeners[*].routing_policy_key`. The AWS listener rule<br/>conditions analog.<br/><br/>Per entry:<br/>  condition\_language\_version : V1 (the only version; the default).<br/>  rules : ordered list (order is priority). Each rule has a `name`, a<br/>          `condition` expression (passed through as written, for example<br/>          `any(http.request.url.path sw (i '/api'))`) and a<br/>          `backend_set_key` to forward matching requests to. | <pre>map(object({<br/>    condition_language_version = optional(string, "V1")<br/>    rules = list(object({<br/>      name            = string<br/>      condition       = string<br/>      backend_set_key = string<br/>    }))<br/>  }))</pre> | `{}` | no |
-| <a name="input_rule_sets"></a> [rule\_sets](#input\_rule\_sets) | `application` only. Map of rule sets, keyed by name. Attach to listeners with<br/>`listeners[*].rule_set_keys`.<br/><br/>Per entry, `items` is a list of rules. Each item sets `action`, one of<br/>ADD\_HTTP\_REQUEST\_HEADER, EXTEND\_HTTP\_REQUEST\_HEADER\_VALUE,<br/>REMOVE\_HTTP\_REQUEST\_HEADER, ADD\_HTTP\_RESPONSE\_HEADER,<br/>EXTEND\_HTTP\_RESPONSE\_HEADER\_VALUE, REMOVE\_HTTP\_RESPONSE\_HEADER, ALLOW,<br/>CONTROL\_ACCESS\_USING\_HTTP\_METHODS, REDIRECT, HTTP\_HEADER,<br/>IP\_BASED\_MAX\_CONNECTIONS, plus the fields that action uses:<br/>  header, value, prefix, suffix         : header actions.<br/>  allowed\_methods, status\_code          : CONTROL\_ACCESS\_USING\_HTTP\_METHODS.<br/>  redirect\_uri, response\_code           : REDIRECT (301, 302, 303, 307, 308).<br/>  conditions                            : ALLOW / REDIRECT. attribute\_name is<br/>                                          PATH, SOURCE\_IP\_ADDRESS,<br/>                                          SOURCE\_VCN\_ID or<br/>                                          SOURCE\_VCN\_IP\_ADDRESS; operator<br/>                                          (PATH only) is EXACT\_MATCH,<br/>                                          FORCE\_LONGEST\_PREFIX\_MATCH,<br/>                                          PREFIX\_MATCH or SUFFIX\_MATCH.<br/>  are\_invalid\_characters\_allowed,<br/>  http\_large\_header\_size\_in\_kb          : HTTP\_HEADER.<br/>  default\_max\_connections,<br/>  ip\_max\_connections                    : IP\_BASED\_MAX\_CONNECTIONS.<br/>  description                           : free text. | <pre>map(object({<br/>    items = list(object({<br/>      action                         = string<br/>      description                    = optional(string)<br/>      header                         = optional(string)<br/>      value                          = optional(string)<br/>      prefix                         = optional(string)<br/>      suffix                         = optional(string)<br/>      allowed_methods                = optional(list(string))<br/>      status_code                    = optional(number)<br/>      response_code                  = optional(number)<br/>      are_invalid_characters_allowed = optional(bool)<br/>      http_large_header_size_in_kb   = optional(number)<br/>      default_max_connections        = optional(number)<br/>      conditions = optional(list(object({<br/>        attribute_name  = string<br/>        attribute_value = string<br/>        operator        = optional(string)<br/>      })), [])<br/>      ip_max_connections = optional(list(object({<br/>        ip_addresses    = list(string)<br/>        max_connections = number<br/>      })), [])<br/>      redirect_uri = optional(object({<br/>        host     = optional(string)<br/>        path     = optional(string)<br/>        port     = optional(number)<br/>        protocol = optional(string)<br/>        query    = optional(string)<br/>      }))<br/>    }))<br/>  }))</pre> | `{}` | no |
+| <a name="input_routing_policies"></a> [routing\_policies](#input\_routing\_policies) | `application` only. Map of routing policies, keyed by name. Attach to a<br/>listener with `listeners[*].routing_policy_key`. The AWS listener rule<br/>conditions analog. OCI allows only letters, digits and underscores in<br/>policy and rule names (no dashes), not starting with a digit.<br/><br/>Per entry:<br/>  condition\_language\_version : V1 (the only version; the default).<br/>  rules : ordered list (order is priority). Each rule has a `name`, a<br/>          `condition` expression (passed through as written, for example<br/>          `any(http.request.url.path sw (i '/api'))`) and a<br/>          `backend_set_key` to forward matching requests to. | <pre>map(object({<br/>    condition_language_version = optional(string, "V1")<br/>    rules = list(object({<br/>      name            = string<br/>      condition       = string<br/>      backend_set_key = string<br/>    }))<br/>  }))</pre> | `{}` | no |
+| <a name="input_rule_sets"></a> [rule\_sets](#input\_rule\_sets) | `application` only. Map of rule sets, keyed by name. Attach to listeners with<br/>`listeners[*].rule_set_keys`. OCI allows only letters, digits and<br/>underscores in a rule set name (no dashes), not starting with a digit.<br/><br/>Per entry, `items` is a list of rules. Each item sets `action`, one of<br/>ADD\_HTTP\_REQUEST\_HEADER, EXTEND\_HTTP\_REQUEST\_HEADER\_VALUE,<br/>REMOVE\_HTTP\_REQUEST\_HEADER, ADD\_HTTP\_RESPONSE\_HEADER,<br/>EXTEND\_HTTP\_RESPONSE\_HEADER\_VALUE, REMOVE\_HTTP\_RESPONSE\_HEADER, ALLOW,<br/>CONTROL\_ACCESS\_USING\_HTTP\_METHODS, REDIRECT, HTTP\_HEADER,<br/>IP\_BASED\_MAX\_CONNECTIONS, plus the fields that action uses:<br/>  header, value, prefix, suffix         : header actions.<br/>  allowed\_methods, status\_code          : CONTROL\_ACCESS\_USING\_HTTP\_METHODS.<br/>  redirect\_uri, response\_code           : REDIRECT (301, 302, 303, 307, 308).<br/>  conditions                            : ALLOW / REDIRECT. attribute\_name is<br/>                                          PATH, SOURCE\_IP\_ADDRESS,<br/>                                          SOURCE\_VCN\_ID or<br/>                                          SOURCE\_VCN\_IP\_ADDRESS; operator<br/>                                          (PATH only) is EXACT\_MATCH,<br/>                                          FORCE\_LONGEST\_PREFIX\_MATCH,<br/>                                          PREFIX\_MATCH or SUFFIX\_MATCH.<br/>  are\_invalid\_characters\_allowed,<br/>  http\_large\_header\_size\_in\_kb          : HTTP\_HEADER.<br/>  default\_max\_connections,<br/>  ip\_max\_connections                    : IP\_BASED\_MAX\_CONNECTIONS.<br/>  description                           : free text. | <pre>map(object({<br/>    items = list(object({<br/>      action                         = string<br/>      description                    = optional(string)<br/>      header                         = optional(string)<br/>      value                          = optional(string)<br/>      prefix                         = optional(string)<br/>      suffix                         = optional(string)<br/>      allowed_methods                = optional(list(string))<br/>      status_code                    = optional(number)<br/>      response_code                  = optional(number)<br/>      are_invalid_characters_allowed = optional(bool)<br/>      http_large_header_size_in_kb   = optional(number)<br/>      default_max_connections        = optional(number)<br/>      conditions = optional(list(object({<br/>        attribute_name  = string<br/>        attribute_value = string<br/>        operator        = optional(string)<br/>      })), [])<br/>      ip_max_connections = optional(list(object({<br/>        ip_addresses    = list(string)<br/>        max_connections = number<br/>      })), [])<br/>      redirect_uri = optional(object({<br/>        host     = optional(string)<br/>        path     = optional(string)<br/>        port     = optional(number)<br/>        protocol = optional(string)<br/>        query    = optional(string)<br/>      }))<br/>    }))<br/>  }))</pre> | `{}` | no |
 | <a name="input_shape_details"></a> [shape\_details](#input\_shape\_details) | `application` only. Bandwidth of the `flexible` shape in Mbps. The minimum is pre-provisioned; the maximum is a ceiling. Defaults to 10 / 10 when unset | <pre>object({<br/>    minimum_bandwidth_in_mbps = number<br/>    maximum_bandwidth_in_mbps = number<br/>  })</pre> | `null` | no |
 | <a name="input_ssl_cipher_suites"></a> [ssl\_cipher\_suites](#input\_ssl\_cipher\_suites) | `application` only. Map of custom SSL cipher suites, name => list of cipher names. Reference one with `ssl_configuration.cipher_suite_name` | `map(list(string))` | `{}` | no |
 | <a name="input_subnet_id"></a> [subnet\_id](#input\_subnet\_id) | `network` only. The subnet OCID to place the network load balancer in | `string` | `null` | no |

@@ -573,7 +573,8 @@ variable "hostnames" {
 variable "rule_sets" {
   description = <<-EOT
     `application` only. Map of rule sets, keyed by name. Attach to listeners with
-    `listeners[*].rule_set_keys`.
+    `listeners[*].rule_set_keys`. OCI allows only letters, digits and
+    underscores in a rule set name (no dashes), not starting with a digit.
 
     Per entry, `items` is a list of rules. Each item sets `action`, one of
     ADD_HTTP_REQUEST_HEADER, EXTEND_HTTP_REQUEST_HEADER_VALUE,
@@ -633,8 +634,8 @@ variable "rule_sets" {
   nullable = false
 
   validation {
-    condition     = alltrue([for k, v in var.rule_sets : can(regex("^[A-Za-z0-9_-]+$", k))])
-    error_message = "Each rule set name (map key) must be letters, digits, dash or underscore."
+    condition     = alltrue([for k, v in var.rule_sets : can(regex("^[A-Za-z_][A-Za-z0-9_]*$", k))])
+    error_message = "Each rule set name (map key) must be letters, digits or underscore, not starting with a digit (OCI rejects dashes here)."
   }
   validation {
     condition     = alltrue([for k, v in var.rule_sets : length(v.items) > 0])
@@ -686,7 +687,8 @@ variable "routing_policies" {
   description = <<-EOT
     `application` only. Map of routing policies, keyed by name. Attach to a
     listener with `listeners[*].routing_policy_key`. The AWS listener rule
-    conditions analog.
+    conditions analog. OCI allows only letters, digits and underscores in
+    policy and rule names (no dashes), not starting with a digit.
 
     Per entry:
       condition_language_version : V1 (the only version; the default).
@@ -707,8 +709,14 @@ variable "routing_policies" {
   nullable = false
 
   validation {
-    condition     = alltrue([for k, v in var.routing_policies : can(regex("^[A-Za-z0-9_-]+$", k))])
-    error_message = "Each routing policy name (map key) must be letters, digits, dash or underscore."
+    condition     = alltrue([for k, v in var.routing_policies : can(regex("^[A-Za-z_][A-Za-z0-9_]*$", k))])
+    error_message = "Each routing policy name (map key) must be letters, digits or underscore, not starting with a digit (OCI rejects dashes here)."
+  }
+  validation {
+    condition = alltrue(flatten([
+      for k, v in var.routing_policies : [for r in v.rules : can(regex("^[A-Za-z_][A-Za-z0-9_]*$", r.name))]
+    ]))
+    error_message = "routing_policies[*].rules[*].name must be letters, digits or underscore, not starting with a digit (OCI rejects dashes here)."
   }
   validation {
     condition     = alltrue([for k, v in var.routing_policies : v.condition_language_version == "V1"])
