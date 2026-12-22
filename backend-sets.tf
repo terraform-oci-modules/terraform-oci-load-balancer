@@ -20,6 +20,11 @@ resource "oci_load_balancer_backend_set" "this" {
     interval_ms         = each.value.health_checker.interval_in_millis
     timeout_in_millis   = each.value.health_checker.timeout_in_millis
     is_force_plain_text = each.value.health_checker.is_force_plain_text
+
+    # Send OCI's defaults (false, 1) instead of null: the provider keeps the old
+    # value of an unset argument, so removing these inputs would change nothing.
+    is_dynamic_backend_weight_enabled = coalesce(each.value.health_checker.is_dynamic_backend_weight_enabled, false)
+    default_weight                    = coalesce(each.value.health_checker.is_dynamic_backend_weight_enabled, false) ? coalesce(each.value.health_checker.default_weight, 1) : null
   }
 
   dynamic "lb_cookie_session_persistence_configuration" {
@@ -110,6 +115,37 @@ resource "oci_load_balancer_backend" "this" {
     }
   }
 
+}
+
+################################################################################
+# Ping response based on backend set health (application)
+################################################################################
+
+resource "oci_load_balancer_load_balancer_icmp_config" "this" {
+  count = local.create_lb && var.icmp_backend_set_key != null ? 1 : 0
+
+  load_balancer_id       = oci_load_balancer_load_balancer.this[0].id
+  icmp_backend_set_names = [var.icmp_backend_set_key]
+
+  dynamic "timeouts" {
+    for_each = var.timeouts != null ? [var.timeouts] : []
+    content {
+      create = timeouts.value.create
+      update = timeouts.value.update
+      delete = timeouts.value.delete
+    }
+  }
+
+  # OCI rejects a backend set that no listener reaches, so the listeners (and
+  # through them the backend sets and routing policies) must exist first.
+  depends_on = [oci_load_balancer_listener.this]
+
+  lifecycle {
+    precondition {
+      condition     = contains(local.listener_backend_set_keys, var.icmp_backend_set_key)
+      error_message = "icmp_backend_set_key must be a backend set that a listener uses, through backend_set_key or its routing policy."
+    }
+  }
 }
 
 ################################################################################

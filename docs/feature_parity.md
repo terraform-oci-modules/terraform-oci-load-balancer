@@ -164,6 +164,8 @@ The `backend_sets` map key is the backend set name; each entry has a `backends` 
 | Max connections          | none                                  | LB: `backend_max_connections` (set) and `backends[*].max_connections` | LB | OCI-only |
 | Backend address          | `target_id` (instance id, IP, ALB)    | `ip_address` + `port` (LB). `ip_address` or `target_id` (instance OCID) + `port` (NLB) | both | mapped (differs) |
 | Backend weight           | none                                  | `weight`                                                      | both | OCI-only |
+| Dynamic backend weight   | none                                  | LB: `health_checker.is_dynamic_backend_weight_enabled`, `health_checker.default_weight` (HTTP checks; the backend answers with `X-Dynamic-Backend-Weight`) | LB | OCI-only |
+| Ping response by health  | none                                  | LB: `icmp_backend_set_key` (one backend set, reachable from a listener) | LB | OCI-only |
 | Backup / drain / offline | `deregistration_delay` (drain only)   | `backup`, `drain`, `offline` on both types (sent as `is_backup`, `is_drain`, `is_offline` on the NLB) | both | mapped (differs) |
 | IP version               | `ip_address_type`                     | NLB: backend set `ip_version` (`IPV4` / `IPV6`)               | NLB  | mapped   |
 | Slow start               | `slow_start`                          | none                                                          | both | n/a      |
@@ -310,15 +312,6 @@ Provider-supported, deliberately left out of v0.1.0.
 - **Logging wiring** (`oci_logging_log` for access / error logs) as an opt-in.
 - **Network Load Balancer `..._backend_sets_unified`**: see the note above on why
   it is skipped.
-- **Dynamic backend weights** (`health_checker.default_weight`,
-  `health_checker.is_dynamic_backend_weight_enabled` on the load balancer backend
-  set): added in provider 9.14.0 (2026-11-17). Exposing them raises the provider
-  floor from 7.7.0 to 9.14.0, so they are planned for 0.2.0.
-- **ICMP ping response** (`oci_load_balancer_load_balancer_icmp_config`, and the
-  read-only `icmp_config` / `reserved_ip_addresses` attributes on the load
-  balancer): added in provider 9.16.0 (2026-12-09), lets the load balancer answer
-  ping based on backend set health. Planned for 0.2.0 with the dynamic weights,
-  raising the floor to 9.16.0.
 
 ## Design decisions (confirmed 2026-11-11)
 
@@ -342,10 +335,10 @@ Provider-supported, deliberately left out of v0.1.0.
    bundle supported, marked sensitive and documented as landing in state.
 5. **No NSG, DNS, WAF or logging resources in this module.** Inputs and outputs
    only, so the composed stack stays explicit.
-6. **Provider floor `>= 7.7.0`, Terraform floor `>= 1.7`.** The floor is the
+6. **Provider floor `>= 9.16.0`, Terraform floor `>= 1.7`.** The floor is the
    release that added the newest argument the module sends
-   (`oci_load_balancer_load_balancer.ipv6subnet_cidr`), checked with schema dumps
-   of 7.6.0 (absent) and 7.7.0 (present, along with every other argument used).
+   (the `oci_load_balancer_load_balancer_icmp_config` resource), checked with
+   schema dumps. It was 7.7.0 (`ipv6subnet_cidr`) up to 0.1.1.
    Validations reference only their own variable (Terraform 1.7 has no
    cross-variable validation); cross-input rules are preconditions.
 7. **Tests are mock-only**, as in every sibling, plus one manual live
@@ -354,7 +347,7 @@ Provider-supported, deliberately left out of v0.1.0.
 
 ## Sources checked
 
-Facts above come from: provider schema dumps of `oracle/oci` 9.16.0, 9.14.0, 9.12.1,
+Facts above come from: provider schema dumps of `oracle/oci` 10.0.0, 9.16.0, 9.14.0, 9.12.1,
 7.7.0 and 7.6.0 (argument names, requiredness, block cardinality, the provider floor), the
 OCI Go SDK (enum values and field documentation: rule actions, rule condition
 attributes, path match operators, routing action `FORWARD_TO_BACKENDSET`, NLB

@@ -118,12 +118,20 @@ module "lb" {
         protocol = "HTTP"
         port     = 9000
         url_path = "/healthz"
+
+        # Each backend reports its own weight in the X-Dynamic-Backend-Weight
+        # header of its health check response.
+        is_dynamic_backend_weight_enabled = true
+        default_weight                    = 10
       }
       backends = {
         api1 = { ip_address = cidrhost(local.app_cidr, 20), port = 9000 }
       }
     }
   }
+
+  # Answer ping only while the web tier is healthy.
+  icmp_backend_set_key = "web"
 
   hostnames = {
     www = "www.${var.domain_name}"

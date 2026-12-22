@@ -108,11 +108,21 @@ HTTP/2 on 443, `Strict-Transport-Security` and `X-Content-Type-Options` added,
 clean (28 resources with the probes), compartment empty including reserved IPs.
 The `certificate_ids` path itself has not run live.
 
+2026-12-22, `examples/complete` with dynamic backend weights and
+`icmp_backend_set_key` (provider 10.0.0, 27 resources, same inline certificate
+change in a scratch copy): clean apply, idempotency exit 0, and the API returned
+the configured values. Switching the ping backend set and removing it worked in
+place. One bug found: removing `is_dynamic_backend_weight_enabled` left dynamic
+weights on with a clean plan, because the provider keeps the old value of an unset
+argument. The module now sends OCI's defaults (`false`, weight 1). Re-tested live:
+removing either input resets it. Destroy clean, compartment empty. Not tested:
+real backends sending `X-Dynamic-Backend-Weight`, and the ping answer itself.
+
 The mock suite also passes at the floor, Terraform 1.7.5 with `oracle/oci`
-7.7.0. Run it there before a release: Terraform 1.7 does not short-circuit `||`
+9.16.0. Run it there before a release: Terraform 1.7 does not short-circuit `||`
 and `&&`, so an expression like `x == null || contains(list, x)` fails on 1.7
-while passing on current versions, and CI only runs `terraform validate` at the
-minimum version, which does not evaluate it.
+while passing on current versions. CI covers the minimum Terraform version, but
+with the latest provider.
 
 ## Notes
 

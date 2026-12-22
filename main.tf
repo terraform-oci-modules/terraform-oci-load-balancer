@@ -20,29 +20,32 @@ locals {
   # wrong type fails the plan (precondition on the load balancer resource)
   # instead of being silently ignored.
   lb_only_inputs_set = [for name, is_set in {
-    "subnet_ids"                                                  = length(var.subnet_ids) > 0
-    "shape_details"                                               = var.shape_details != null
-    "ip_mode"                                                     = var.ip_mode != null
-    "ipv6subnet_cidr"                                             = var.ipv6subnet_cidr != null
-    "is_delete_protection_enabled"                                = var.is_delete_protection_enabled != null
-    "is_request_id_enabled"                                       = var.is_request_id_enabled != null
-    "request_id_header"                                           = var.request_id_header != null
-    "hostnames"                                                   = length(var.hostnames) > 0
-    "rule_sets"                                                   = length(var.rule_sets) > 0
-    "routing_policies"                                            = length(var.routing_policies) > 0
-    "certificates"                                                = length(local.certificate_keys) > 0
-    "ssl_cipher_suites"                                           = length(var.ssl_cipher_suites) > 0
-    "listeners[*].ssl_configuration"                              = anytrue([for l in values(var.listeners) : l.ssl_configuration != null])
-    "listeners[*].connection_configuration"                       = anytrue([for l in values(var.listeners) : l.connection_configuration != null])
-    "listeners[*].hostname_keys"                                  = anytrue([for l in values(var.listeners) : length(l.hostname_keys) > 0])
-    "listeners[*].rule_set_keys"                                  = anytrue([for l in values(var.listeners) : length(l.rule_set_keys) > 0])
-    "listeners[*].routing_policy_key"                             = anytrue([for l in values(var.listeners) : l.routing_policy_key != null])
-    "backend_sets[*].backend_max_connections"                     = anytrue([for b in values(var.backend_sets) : b.backend_max_connections != null])
-    "backend_sets[*].ssl_configuration"                           = anytrue([for b in values(var.backend_sets) : b.ssl_configuration != null])
-    "backend_sets[*].lb_cookie_session_persistence_configuration" = anytrue([for b in values(var.backend_sets) : b.lb_cookie_session_persistence_configuration != null])
-    "backend_sets[*].session_persistence_configuration"           = anytrue([for b in values(var.backend_sets) : b.session_persistence_configuration != null])
-    "backend_sets[*].health_checker.is_force_plain_text"          = anytrue([for b in values(var.backend_sets) : b.health_checker.is_force_plain_text != null])
-    "backend_sets[*].backends[*].max_connections"                 = anytrue(flatten([for b in values(var.backend_sets) : [for be in values(b.backends) : be.max_connections != null]]))
+    "subnet_ids"                                                       = length(var.subnet_ids) > 0
+    "shape_details"                                                    = var.shape_details != null
+    "ip_mode"                                                          = var.ip_mode != null
+    "ipv6subnet_cidr"                                                  = var.ipv6subnet_cidr != null
+    "is_delete_protection_enabled"                                     = var.is_delete_protection_enabled != null
+    "is_request_id_enabled"                                            = var.is_request_id_enabled != null
+    "request_id_header"                                                = var.request_id_header != null
+    "hostnames"                                                        = length(var.hostnames) > 0
+    "rule_sets"                                                        = length(var.rule_sets) > 0
+    "routing_policies"                                                 = length(var.routing_policies) > 0
+    "certificates"                                                     = length(local.certificate_keys) > 0
+    "ssl_cipher_suites"                                                = length(var.ssl_cipher_suites) > 0
+    "listeners[*].ssl_configuration"                                   = anytrue([for l in values(var.listeners) : l.ssl_configuration != null])
+    "listeners[*].connection_configuration"                            = anytrue([for l in values(var.listeners) : l.connection_configuration != null])
+    "listeners[*].hostname_keys"                                       = anytrue([for l in values(var.listeners) : length(l.hostname_keys) > 0])
+    "listeners[*].rule_set_keys"                                       = anytrue([for l in values(var.listeners) : length(l.rule_set_keys) > 0])
+    "listeners[*].routing_policy_key"                                  = anytrue([for l in values(var.listeners) : l.routing_policy_key != null])
+    "backend_sets[*].backend_max_connections"                          = anytrue([for b in values(var.backend_sets) : b.backend_max_connections != null])
+    "backend_sets[*].ssl_configuration"                                = anytrue([for b in values(var.backend_sets) : b.ssl_configuration != null])
+    "backend_sets[*].lb_cookie_session_persistence_configuration"      = anytrue([for b in values(var.backend_sets) : b.lb_cookie_session_persistence_configuration != null])
+    "backend_sets[*].session_persistence_configuration"                = anytrue([for b in values(var.backend_sets) : b.session_persistence_configuration != null])
+    "backend_sets[*].health_checker.is_force_plain_text"               = anytrue([for b in values(var.backend_sets) : b.health_checker.is_force_plain_text != null])
+    "backend_sets[*].health_checker.is_dynamic_backend_weight_enabled" = anytrue([for b in values(var.backend_sets) : b.health_checker.is_dynamic_backend_weight_enabled != null])
+    "backend_sets[*].health_checker.default_weight"                    = anytrue([for b in values(var.backend_sets) : b.health_checker.default_weight != null])
+    "icmp_backend_set_key"                                             = var.icmp_backend_set_key != null
+    "backend_sets[*].backends[*].max_connections"                      = anytrue(flatten([for b in values(var.backend_sets) : [for be in values(b.backends) : be.max_connections != null]]))
   } : name if is_set]
 
   nlb_only_inputs_set = [for name, is_set in {
@@ -76,6 +79,15 @@ locals {
       for bk, b in s.backends : "${sk}/${bk}" => merge(b, { backend_set_key = sk })
     }
   ]...)
+
+  # Backend sets a listener can send traffic to, directly or through its
+  # routing policy.
+  listener_backend_set_keys = flatten([
+    for l in values(var.listeners) : [
+      l.backend_set_key,
+      try([for r in var.routing_policies[l.routing_policy_key].rules : r.backend_set_key], []),
+    ]
+  ])
 
   lb  = try(oci_load_balancer_load_balancer.this[0], null)
   nlb = try(oci_network_load_balancer_network_load_balancer.this[0], null)
