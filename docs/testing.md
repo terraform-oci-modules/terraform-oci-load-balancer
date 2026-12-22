@@ -115,8 +115,31 @@ the configured values. Switching the ping backend set and removing it worked in
 place. One bug found: removing `is_dynamic_backend_weight_enabled` left dynamic
 weights on with a clean plan, because the provider keeps the old value of an unset
 argument. The module now sends OCI's defaults (`false`, weight 1). Re-tested live:
-removing either input resets it. Destroy clean, compartment empty. Not tested:
-real backends sending `X-Dynamic-Backend-Weight`, and the ping answer itself.
+removing either input resets it. Destroy clean, compartment empty.
+
+Same day, a scratch configuration with real backends (one VM serving two ports,
+`ROUND_ROBIN`, `default_weight = 10`, 13 resources, provider 10.0.0). Clean
+apply, idempotency exit 0. Responses out of 300 requests per case:
+
+| `X-Dynamic-Backend-Weight` of a / b | a | b |
+| --- | --- | --- |
+| 90 / 10 | 255 | 45 |
+| 10 / 90 | 46 | 254 |
+| missing / 90 | 32 | 268 |
+| missing / 10 | 152 | 148 |
+| `abc` / 90 | 47 | 253 |
+| `abc` / 10 | 152 | 148 |
+| 0 / 10 | 0 | 300 |
+| 150 / 10 | 146 | 154 |
+
+So a missing, non-numeric or out-of-range header falls back to `default_weight`,
+and 0 stops traffic to that backend. With `icmp_backend_set_key` set, ping was
+answered while the backend set was healthy, stopped when every backend failed its
+check, and came back after recovery. Removing the ping backend set and its
+listener while pointing `icmp_backend_set_key` at another set failed in a single
+apply (`400-InvalidParameter, icmpPingResponseBackendSetNames contains backend set
+'web' that must be reachable ...`), after the backends of the old set were
+deleted. The two applies described in the README work. Destroy clean.
 
 The mock suite also passes at the floor, Terraform 1.7.5 with `oracle/oci`
 9.16.0. Run it there before a release: Terraform 1.7 does not short-circuit `||`

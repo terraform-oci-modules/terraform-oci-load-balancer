@@ -169,8 +169,8 @@ Attach them with `listeners[*].hostname_keys`, `rule_set_keys` and
   NSG or security list must let ICMP type 8 (echo request) in.
   To retire that backend set, point `icmp_backend_set_key` at another one and
   apply, then remove the old backend set and its listener in a second apply. In
-  a single apply Terraform deletes them before it updates the ping setting,
-  which OCI may refuse.
+  a single apply Terraform deletes them before it updates the ping setting:
+  OCI refuses, and the apply stops with the old set's backends already deleted.
 
 ## Certificates (application only)
 
