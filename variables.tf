@@ -250,7 +250,12 @@ variable "backend_sets" {
                        TCP | UDP | DNS), port, url_path, return_code,
                        response_body_regex, retries, interval_in_millis,
                        timeout_in_millis.
-                       LB only: is_force_plain_text.
+                       LB only: is_force_plain_text,
+                       is_dynamic_backend_weight_enabled (HTTP checks only: the
+                       backend sets its own weight, 0-100, in the
+                       X-Dynamic-Backend-Weight header of its health check
+                       response) and default_weight (1-100, used when that
+                       header is missing or invalid; OCI defaults to 1).
                        NLB only: request_data, response_data, dns.
       backends       : map of backends. The key is a Terraform key only; OCI
                        names a backend after its address and port.
@@ -283,6 +288,10 @@ variable "backend_sets" {
       is_force_plain_text = optional(bool)
       request_data        = optional(string)
       response_data       = optional(string)
+
+      is_dynamic_backend_weight_enabled = optional(bool)
+      default_weight                    = optional(number)
+
       dns = optional(object({
         domain_name        = string
         query_class        = optional(string)
@@ -364,6 +373,27 @@ variable "backend_sets" {
   validation {
     condition = alltrue([
       for k, v in var.backend_sets :
+      !coalesce(v.health_checker.is_dynamic_backend_weight_enabled, false) || v.health_checker.protocol == "HTTP"
+    ])
+    error_message = "backend_sets[*].health_checker.is_dynamic_backend_weight_enabled needs protocol = \"HTTP\" (OCI accepts it on TCP checks but ignores it)."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.backend_sets :
+      v.health_checker.default_weight == null || coalesce(v.health_checker.is_dynamic_backend_weight_enabled, false)
+    ])
+    error_message = "backend_sets[*].health_checker.default_weight needs is_dynamic_backend_weight_enabled = true."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.backend_sets :
+      coalesce(v.health_checker.default_weight, 1) >= 1 && coalesce(v.health_checker.default_weight, 1) <= 100
+    ])
+    error_message = "backend_sets[*].health_checker.default_weight must be 1-100."
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.backend_sets :
       !(v.lb_cookie_session_persistence_configuration != null && v.session_persistence_configuration != null)
     ])
     error_message = "backend_sets[*] cannot set both lb_cookie_session_persistence_configuration and session_persistence_configuration."
@@ -414,6 +444,12 @@ variable "backend_sets" {
     ])
     error_message = "backend_sets[*].ip_version must be IPV4 or IPV6."
   }
+}
+
+variable "icmp_backend_set_key" {
+  description = "`application` only. Key in `backend_sets` whose health decides whether the load balancer answers ping. A listener must be able to reach it (`backend_set_key` or its routing policy). Leave null for the OCI default, where ping does not depend on backend health"
+  type        = string
+  default     = null
 }
 
 ################################################################################

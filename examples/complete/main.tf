@@ -36,7 +36,7 @@ module "vcn" {
   single_nat_gateway = true
 
   # The VCN module locks the default security list down, so open the listener
-  # ports on a dedicated public security list.
+  # ports and ping on a dedicated public security list.
   public_dedicated_security_list = true
   public_inbound_security_rules = [
     {
@@ -50,6 +50,12 @@ module "vcn" {
       source      = "0.0.0.0/0"
       description = "Load balancer listener on 443"
       tcp_options = { min = 443, max = 443 }
+    },
+    {
+      protocol     = "1" # ICMP
+      source       = "0.0.0.0/0"
+      description  = "Ping (echo request) to the load balancer"
+      icmp_options = { type = 8 }
     },
   ]
 
@@ -118,12 +124,20 @@ module "lb" {
         protocol = "HTTP"
         port     = 9000
         url_path = "/healthz"
+
+        # Each backend reports its own weight in the X-Dynamic-Backend-Weight
+        # header of its health check response.
+        is_dynamic_backend_weight_enabled = true
+        default_weight                    = 10
       }
       backends = {
         api1 = { ip_address = cidrhost(local.app_cidr, 20), port = 9000 }
       }
     }
   }
+
+  # Answer ping only while the web tier is healthy.
+  icmp_backend_set_key = "web"
 
   hostnames = {
     www = "www.${var.domain_name}"

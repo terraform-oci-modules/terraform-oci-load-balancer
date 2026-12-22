@@ -1,8 +1,8 @@
 # Complete load balancer
 
 Configuration in this directory creates a VCN (public and private subnets, with
-ports 80 and 443 opened on a dedicated public security list), a reserved public
-IP, and a public flexible load balancer that uses most of what the module
+ports 80 and 443 and ping opened on a dedicated public security list), a reserved
+public IP, and a public flexible load balancer that uses most of what the module
 offers:
 
 - **HTTP (80)** redirects every request to HTTPS with a rule set.
@@ -38,13 +38,13 @@ report them as critical.
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.7 |
-| <a name="requirement_oci"></a> [oci](#requirement\_oci) | >= 7.7.0 |
+| <a name="requirement_oci"></a> [oci](#requirement\_oci) | >= 9.16.0 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_oci"></a> [oci](#provider\_oci) | >= 7.7.0 |
+| <a name="provider_oci"></a> [oci](#provider\_oci) | >= 9.16.0 |
 
 ## Modules
 

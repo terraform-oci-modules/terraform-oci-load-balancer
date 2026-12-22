@@ -32,7 +32,7 @@ certificate. Run `terraform destroy` when you are done.
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.7 |
-| <a name="requirement_oci"></a> [oci](#requirement\_oci) | >= 7.7.0 |
+| <a name="requirement_oci"></a> [oci](#requirement\_oci) | >= 9.16.0 |
 | <a name="requirement_tls"></a> [tls](#requirement\_tls) | >= 4.0 |
 
 ## Providers

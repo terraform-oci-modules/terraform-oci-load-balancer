@@ -4,7 +4,7 @@ terraform {
   required_providers {
     oci = {
       source  = "oracle/oci"
-      version = ">= 7.7.0" # oci_load_balancer_load_balancer.ipv6subnet_cidr
+      version = ">= 9.16.0" # oci_load_balancer_load_balancer_icmp_config
     }
   }
 }

@@ -189,6 +189,77 @@ run "backend_set_details_map" {
   }
 }
 
+run "dynamic_backend_weights_map" {
+  command = plan
+  variables {
+    backend_sets = { web = {
+      policy         = "ROUND_ROBIN"
+      health_checker = { protocol = "HTTP", port = 80, is_dynamic_backend_weight_enabled = true, default_weight = 5 }
+    } }
+  }
+  assert {
+    condition = (
+      oci_load_balancer_backend_set.this["web"].health_checker[0].is_dynamic_backend_weight_enabled == true &&
+      oci_load_balancer_backend_set.this["web"].health_checker[0].default_weight == 5
+    )
+    error_message = "Dynamic backend weight settings must map to the health checker."
+  }
+}
+
+run "dynamic_backend_weights_send_oci_defaults" {
+  command = plan
+  variables {
+    backend_sets = {
+      web     = { policy = "ROUND_ROBIN", health_checker = { protocol = "HTTP", port = 80 } }
+      dynamic = { policy = "ROUND_ROBIN", health_checker = { protocol = "HTTP", port = 90, is_dynamic_backend_weight_enabled = true } }
+    }
+  }
+  assert {
+    condition     = oci_load_balancer_backend_set.this["web"].health_checker[0].is_dynamic_backend_weight_enabled == false
+    error_message = "Unset must be sent as false, or removing the input would leave dynamic weights on."
+  }
+  assert {
+    condition     = oci_load_balancer_backend_set.this["dynamic"].health_checker[0].default_weight == 1
+    error_message = "An unset default_weight must be sent as 1 when dynamic weights are on."
+  }
+}
+
+run "icmp_config_is_off_by_default" {
+  command = plan
+  assert {
+    condition     = length(oci_load_balancer_load_balancer_icmp_config.this) == 0
+    error_message = "No ICMP config may be created unless icmp_backend_set_key is set."
+  }
+}
+
+run "icmp_config_maps" {
+  command = plan
+  variables {
+    icmp_backend_set_key = "web"
+  }
+  assert {
+    condition     = oci_load_balancer_load_balancer_icmp_config.this[0].icmp_backend_set_names == tolist(["web"])
+    error_message = "icmp_backend_set_key must map to icmp_backend_set_names."
+  }
+}
+
+run "icmp_config_accepts_backend_set_behind_routing_policy" {
+  command = plan
+  variables {
+    icmp_backend_set_key = "api"
+    backend_sets = {
+      web = { policy = "ROUND_ROBIN", health_checker = { protocol = "HTTP", port = 80 } }
+      api = { policy = "ROUND_ROBIN", health_checker = { protocol = "HTTP", port = 90 } }
+    }
+    routing_policies = { paths = { rules = [{ name = "api", condition = "any(http.request.url.path sw '/api')", backend_set_key = "api" }] } }
+    listeners        = { http = { port = 80, protocol = "HTTP", backend_set_key = "web", routing_policy_key = "paths" } }
+  }
+  assert {
+    condition     = length(oci_load_balancer_load_balancer_icmp_config.this) == 1
+    error_message = "A backend set reached through a routing policy must be accepted."
+  }
+}
+
 run "backends_flatten_across_sets" {
   command = plan
 
@@ -1211,6 +1282,55 @@ run "rejects_unknown_backend_set_key_in_routing_policy" {
     routing_policies = { paths = { rules = [{ name = "r", condition = "x", backend_set_key = "missing" }] } }
   }
   expect_failures = [oci_load_balancer_load_balancer_routing_policy.this]
+}
+
+run "rejects_dynamic_weight_on_tcp_health_check" {
+  command = plan
+  variables {
+    backend_sets = { web = { policy = "ROUND_ROBIN", health_checker = { protocol = "TCP", port = 80, is_dynamic_backend_weight_enabled = true } } }
+  }
+  expect_failures = [var.backend_sets]
+}
+
+run "rejects_default_weight_without_dynamic_weights" {
+  command = plan
+  variables {
+    backend_sets = { web = { policy = "ROUND_ROBIN", health_checker = { protocol = "HTTP", port = 80, default_weight = 5 } } }
+  }
+  expect_failures = [var.backend_sets]
+}
+
+run "rejects_default_weight_out_of_range" {
+  command = plan
+  variables {
+    backend_sets = { web = { policy = "ROUND_ROBIN", health_checker = { protocol = "HTTP", port = 80, is_dynamic_backend_weight_enabled = true, default_weight = 101 } } }
+  }
+  expect_failures = [var.backend_sets]
+}
+
+run "rejects_icmp_backend_set_no_listener_reaches" {
+  command = plan
+  variables {
+    icmp_backend_set_key = "idle"
+    backend_sets = {
+      web  = { policy = "ROUND_ROBIN", health_checker = { protocol = "HTTP", port = 80 } }
+      idle = { policy = "ROUND_ROBIN", health_checker = { protocol = "HTTP", port = 90 } }
+    }
+  }
+  expect_failures = [oci_load_balancer_load_balancer_icmp_config.this]
+}
+
+run "rejects_icmp_config_on_network" {
+  command = plan
+  variables {
+    load_balancer_type   = "network"
+    subnet_ids           = []
+    subnet_id            = "ocid1.subnet.oc1.iad.aaaaaaaaunitsubnet"
+    icmp_backend_set_key = "web"
+    backend_sets         = { web = { policy = "FIVE_TUPLE", health_checker = { protocol = "TCP", port = 80 } } }
+    listeners            = { tcp = { port = 80, protocol = "TCP", backend_set_key = "web" } }
+  }
+  expect_failures = [oci_network_load_balancer_network_load_balancer.this]
 }
 
 # --- mock apply (kept last: it leaves objects in the shared test state) ------

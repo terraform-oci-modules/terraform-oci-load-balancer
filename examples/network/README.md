@@ -26,7 +26,7 @@ Set `TF_VAR_compartment_id`. The example runs in `us-ashburn-1`. Run
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.7 |
-| <a name="requirement_oci"></a> [oci](#requirement\_oci) | >= 7.7.0 |
+| <a name="requirement_oci"></a> [oci](#requirement\_oci) | >= 9.16.0 |
 
 ## Providers
 

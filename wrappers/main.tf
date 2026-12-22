@@ -11,6 +11,7 @@ module "wrapper" {
   create                         = try(each.value.create, var.defaults.create, true)
   defined_tags                   = try(each.value.defined_tags, var.defaults.defined_tags, {})
   hostnames                      = try(each.value.hostnames, var.defaults.hostnames, {})
+  icmp_backend_set_key           = try(each.value.icmp_backend_set_key, var.defaults.icmp_backend_set_key, null)
   ip_mode                        = try(each.value.ip_mode, var.defaults.ip_mode, null)
   ipv6subnet_cidr                = try(each.value.ipv6subnet_cidr, var.defaults.ipv6subnet_cidr, null)
   is_delete_protection_enabled   = try(each.value.is_delete_protection_enabled, var.defaults.is_delete_protection_enabled, null)
