@@ -165,7 +165,12 @@ Attach them with `listeners[*].hostname_keys`, `rule_set_keys` and
   header of its HTTP health check response. `default_weight` applies when the
   header is missing or invalid.
 - **Ping**: `icmp_backend_set_key` makes the answer to ping depend on the health
-  of one backend set. A listener must be able to reach that backend set.
+  of one backend set. A listener must be able to reach that backend set, and an
+  NSG or security list must let ICMP type 8 (echo request) in.
+  To retire that backend set, point `icmp_backend_set_key` at another one and
+  apply, then remove the old backend set and its listener in a second apply. In
+  a single apply Terraform deletes them before it updates the ping setting,
+  which OCI may refuse.
 
 ## Certificates (application only)
 

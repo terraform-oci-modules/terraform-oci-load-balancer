@@ -36,7 +36,7 @@ module "vcn" {
   single_nat_gateway = true
 
   # The VCN module locks the default security list down, so open the listener
-  # ports on a dedicated public security list.
+  # ports and ping on a dedicated public security list.
   public_dedicated_security_list = true
   public_inbound_security_rules = [
     {
@@ -50,6 +50,12 @@ module "vcn" {
       source      = "0.0.0.0/0"
       description = "Load balancer listener on 443"
       tcp_options = { min = 443, max = 443 }
+    },
+    {
+      protocol     = "1" # ICMP
+      source       = "0.0.0.0/0"
+      description  = "Ping (echo request) to the load balancer"
+      icmp_options = { type = 8 }
     },
   ]
 
