@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0](https://github.com/terraform-oci-modules/terraform-oci-load-balancer/compare/v0.1.1...v0.2.0) (2026-12-22)
+
+### Features
+
+* Add dynamic backend weights and ping response based on backend health ([#5](https://github.com/terraform-oci-modules/terraform-oci-load-balancer/issues/5)) ([0ae967d](https://github.com/terraform-oci-modules/terraform-oci-load-balancer/commit/0ae967d411cc9b2df90e684482eaea4091a3397c))
+
 ## [0.1.1](https://github.com/terraform-oci-modules/terraform-oci-load-balancer/compare/v0.1.0...v0.1.1) (2026-12-13)
 
 ### Bug Fixes
