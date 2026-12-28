@@ -92,7 +92,9 @@ locals {
   lb  = try(oci_load_balancer_load_balancer.this[0], null)
   nlb = try(oci_network_load_balancer_network_load_balancer.this[0], null)
 
-  load_balancer_id = local.is_lb ? try(local.lb.id, null) : try(local.nlb.id, null)
+  # Not through local.lb: its try() makes the whole object unknown when one attribute
+  # is (a new NSG, for example), and callers may replace what uses an unknown ID.
+  load_balancer_id = one(concat(oci_load_balancer_load_balancer.this[*].id, oci_network_load_balancer_network_load_balancer.this[*].id))
 }
 
 ################################################################################

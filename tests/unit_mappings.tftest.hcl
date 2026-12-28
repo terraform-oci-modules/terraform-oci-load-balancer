@@ -9,7 +9,13 @@
 #   terraform test -filter=tests/unit_mappings.tftest.hcl
 ################################################################################
 
-mock_provider "oci" {}
+mock_provider "oci" {
+  mock_resource "oci_core_network_security_group" {
+    defaults = {
+      id = "ocid1.networksecuritygroup.oc1.iad.aaaaaaaaunitnsg" # OpenTofu uses it in plans
+    }
+  }
+}
 
 variables {
   name           = "unit"
@@ -1381,5 +1387,70 @@ run "rule_set_items_map" {
       i.action == "IP_BASED_MAX_CONNECTIONS" && try(i.ip_max_connections[0].max_connections, null) == 500
     ])
     error_message = "ip_max_connections must map."
+  }
+}
+
+# --- The id output survives an NSG created in the same apply -------------------
+# Each check cannot be evaluated, and fails, when the ID is unknown.
+
+run "application_before_new_nsg" {
+  command = apply
+
+  module {
+    source = "./tests/fixtures/new-nsg"
+  }
+
+  variables {
+    load_balancer_type = "application"
+    attach_new_nsg     = false
+  }
+}
+
+run "application_id_stays_known_with_new_nsg" {
+  command = plan
+
+  module {
+    source = "./tests/fixtures/new-nsg"
+  }
+
+  variables {
+    load_balancer_type = "application"
+    attach_new_nsg     = true
+  }
+
+  assert {
+    condition     = output.id != ""
+    error_message = "The load balancer ID must stay known when an NSG is added."
+  }
+}
+
+run "network_before_new_nsg" {
+  command = apply
+
+  module {
+    source = "./tests/fixtures/new-nsg"
+  }
+
+  variables {
+    load_balancer_type = "network"
+    attach_new_nsg     = false
+  }
+}
+
+run "network_id_stays_known_with_new_nsg" {
+  command = plan
+
+  module {
+    source = "./tests/fixtures/new-nsg"
+  }
+
+  variables {
+    load_balancer_type = "network"
+    attach_new_nsg     = true
+  }
+
+  assert {
+    condition     = output.id != ""
+    error_message = "The load balancer ID must stay known when an NSG is added."
   }
 }
