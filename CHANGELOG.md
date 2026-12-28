@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.1](https://github.com/terraform-oci-modules/terraform-oci-load-balancer/compare/v0.2.0...v0.2.1) (2026-12-28)
+
+### Bug Fixes
+
+* Keep the load balancer ID known when an NSG is added ([#6](https://github.com/terraform-oci-modules/terraform-oci-load-balancer/issues/6)) ([5806630](https://github.com/terraform-oci-modules/terraform-oci-load-balancer/commit/5806630cdc12b779c9bbd725974ab05c52eda505))
+
 ## [0.2.0](https://github.com/terraform-oci-modules/terraform-oci-load-balancer/compare/v0.1.1...v0.2.0) (2026-12-22)
 
 ### Features
